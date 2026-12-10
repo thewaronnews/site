@@ -127,6 +127,11 @@ ${events ? `<h4 class="events-h">Events</h4><ol class="events">${events}</ol>` :
 </section>`;
   }
 
+  const guides = v.guides && v.guides.length ? `<section class="block" aria-labelledby="guides-h">
+<div class="bhead"><h2 id="guides-h">New guides</h2></div>
+<ul class="coverage-list">${v.guides.map((g) => `<li class="coverage-item">${a(`/explainers/${g.slug}`, g.title)}${g.dek ? `<span class="coverage-item__meta">${escapeHtml(g.dek)}</span>` : ""}</li>`).join("")}</ul>
+</section>` : "";
+
   const ways = `<section class="block" aria-labelledby="ways-h">
 <div class="bhead"><h2 id="ways-h">Three ways in</h2><p>Every view has its own address, with CSV, JSON and Markdown.</p></div>
 <div class="ways">
@@ -169,7 +174,7 @@ ${a("/timeline", "Open the timeline", { class: "more" })}</div></div>
 <div class="panel" style="margin-top:1rem"><h2 style="margin:0 0 .4rem;font-size:var(--step-1)">Data and tools</h2><p class="muted" style="margin:0">${escapeHtml(v.dataLine)}</p><p class="toolrow">${v.tools.map((t) => a(t.href, t.label, { class: "feed-badge" })).join("")}</p></div>
 </div>
 </section>`;
-  return hero + focal + ways + ladder + strip + duo;
+  return hero + focal + guides + ways + ladder + strip + duo;
 }
 
 // ---------- incident ----------

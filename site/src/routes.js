@@ -101,6 +101,19 @@ export function methodNotAllowedDoc(path, allowed) {
 // House action against CNN, MS NOW and Politico.
 const FOCAL_INCIDENT = "2026-white-house-bans-cnn-msnow-politico";
 
+// "New guides" block on the home page (Crank E2 experiment, 2026-12-10):
+// only the explainers listed here are linked from the home page, in this
+// order. Explainers not listed get no home-page link. Unpublished slugs are
+// skipped.
+const HOME_NEW_GUIDES = ["what-is-a-white-house-press-pool", "espionage-act-and-journalists"];
+
+async function homeNewGuides(env) {
+  if (!HOME_NEW_GUIDES.length) return [];
+  const rows = await all(env, `SELECT slug, title, dek, published_at FROM explainers WHERE pub_state = 'published' AND slug IN (${HOME_NEW_GUIDES.map(() => "?").join(", ")})`, ...HOME_NEW_GUIDES);
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  return HOME_NEW_GUIDES.map((s) => bySlug.get(s)).filter(Boolean);
+}
+
 // HTML-only data for the Atlas home page (views.js homeHtml). Nothing here
 // reaches the .md or .json twin.
 async function homeView(env, ref, res, coverage, contList) {
@@ -199,7 +212,13 @@ export async function homeHandler({ env }) {
     { k: "p", text: HOME_DATA_LINE },
     { k: "feeds", items: [{ label: "datapackage.json", href: "/data/datapackage.json" }, { label: "incidents.csv", href: "/incidents.csv" }, { label: "MCP /mcp", href: "/mcp" }, { label: "llms.txt", href: "/llms.txt" }, { label: "Atom: Incidents", href: "/incidents/atom.xml" }, { label: "Atom: Recent coverage", href: "/coverage/atom.xml" }] },
   ];
+  const guides = await homeNewGuides(env);
+  if (guides.length) {
+    const i = blocks.findIndex((b) => b.k === "h2" && b.text === "Ladders");
+    blocks.splice(i, 0, { k: "h2", text: "New guides" }, { k: "ul", items: guides.map((g) => linkCell(`/explainers/${g.slug}`, g.title)) });
+  }
   const view = await homeView(env, ref, res, coverage, contList);
+  view.guides = guides;
   return {
     path: "/",
     title: SITE_NAME,
@@ -216,6 +235,7 @@ export async function homeHandler({ env }) {
       united_states_chapter: `${SITE_ORIGIN}/united-states`, ladders: `${SITE_ORIGIN}/ladders`, counts_caveat: COUNTS_CAVEAT,
       latest_incidents: latest.map((i) => ({ slug: i.slug, title: i.title, occurred_on: i.occurred_on, country: i.country, tactic_primary: i.tactic_primary, outcome: i.outcome, url: i.url })),
       recent_coverage: coverage.map((i) => ({ title: i.title, url: i.url, publisher: i.publisher, published_at: i.published_at })),
+      new_guides: guides.map((g) => ({ slug: g.slug, title: g.title, url: `${SITE_ORIGIN}/explainers/${g.slug}` })),
       dataset: `${SITE_ORIGIN}/data`, mcp: `${SITE_ORIGIN}/mcp`, license: LICENSE,
     },
   };
