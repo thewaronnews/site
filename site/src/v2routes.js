@@ -198,13 +198,22 @@ ${f.actor ? `<input type="hidden" name="actor" value="${escapeHtml(f.actor)}">` 
 // v3: countries, continents and heads of government are listed in
 // alphabetical or map order without counts (a count per country reads as a
 // ranking of countries); countries carry their RSF rank instead.
+// Number of narrowing filters in a view (view, sort and page do not narrow).
+function facetCount(f) {
+  return FACET_KEYS.filter((k) => f[k]).length + (f.q ? 1 : 0);
+}
+
 function facetLinks(path, f, facets, ref) {
   // Atlas: each value is a chip; the selected value is marked and links to
   // the view without it. Counts only for tactic, stage, outcome and level.
   const link = (k, v, label, n) => {
     const on = String(f[k] || "") === String(v);
-    const href = `${path}${canonicalQuery({ ...f, [k]: on ? undefined : v, page: undefined })}`;
-    return `<a class="chip${on ? " is-on" : ""}" href="${escapeHtml(href)}"${on ? ' aria-current="true"' : ""}>${escapeHtml(label)}${n === null ? "" : ` <b>${n}</b>`}</a>`;
+    const next = { ...f, [k]: on ? undefined : v, page: undefined };
+    const href = `${path}${canonicalQuery(next)}`;
+    // Crank audit 2026-12-16: a chip that would stack a second filter is
+    // nofollow, so crawlers stop walking the combinatorial facet space.
+    const nf = facetCount(next) > 1 ? ' rel="nofollow"' : "";
+    return `<a class="chip${on ? " is-on" : ""}" href="${escapeHtml(href)}"${nf}${on ? ' aria-current="true"' : ""}>${escapeHtml(label)}${n === null ? "" : ` <b>${n}</b>`}</a>`;
   };
   const line = (title, k, labelFn, { order = null, counts = true } = {}) => {
     const entries = Object.entries(facets[k] || {});
@@ -267,7 +276,16 @@ async function facetedDoc({ env, url, request }, path) {
   }
   const res = await queryIncidents(env, f);
   const base = hasFacets(f) || f.q ? (await queryIncidents(env, {}, { paginate: false })).facets : res.facets;
+  // Crank audit 2026-12-16: the canonical drops the table/cards toggle and
+  // sort order, which change presentation only, so those variants
+  // consolidate on one URL.
   const query = canonicalQuery(f);
+  const canonQuery = canonicalQuery(f, ["view", "sort"]);
+  // Indexable: /incidents itself and single-filter views (one country, one
+  // tactic...). Two or more stacked filters, and every filtered /search view,
+  // are noindex: Search Console showed Google indexing combinations such as
+  // ?country=JP&stage=silence&view=cards with no searches behind them.
+  const thinFacet = isSearch ? !!(f.q || hasFacets(f)) : facetCount(f) > 1;
   const lead = isSearch ? (f.q ? `Search: "${f.q}"` : "Search") : f.q ? `Incidents matching "${f.q}"` : "Incidents";
   const title = describeFilters(f, ref, { lead });
   const pageNote = res.pages > 1 ? ` Showing ${res.rows.length} on page ${res.page} of ${res.pages}.` : "";
@@ -306,9 +324,9 @@ async function facetedDoc({ env, url, request }, path) {
   if (!isSearch) blocks.push({ k: "feeds", items: [{ label: "Incidents (RSS)", href: "/incidents/feed.xml" }, { label: "Incidents (Atom)", href: "/incidents/atom.xml" }, { label: "Incidents (JSON Feed)", href: "/incidents/feed.json" }, { label: "All incidents (CSV)", href: "/incidents.csv" }] });
   return {
     path,
-    query,
+    query: canonQuery,
     title,
-    noindex: isSearch && !!f.q,
+    noindex: thinFacet,
     metaDescription: isSearch
       ? "Search the record of how governments have limited journalists: incidents by country, tactic, date, head of government and outcome, plus people, outlets, cases and tactics."
       : `${title}. ${res.total} dated, sourced incidents, filterable by country, continent, tactic, year, level of government, head of government, outlet, outcome and court case.`,

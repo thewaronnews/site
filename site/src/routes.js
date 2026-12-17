@@ -478,7 +478,7 @@ export async function outletHandler({ env }, slug) {
   const path = `/outlets/${slug}`;
   const meta = { published: r.published_at, reviewed: r.reviewed_on, sources: new Set(full.claims.map((c) => c.source_id)).size, unknowns: r.unknowns };
   return {
-    path, title: r.name, meta,
+    path, title: slug.endsWith("-historical") ? `${r.name}: historical incidents` : r.name, meta,
     metaDescription: `${r.name}: incidents in The War On News record in which ${r.name} is named.`,
     breadcrumbs: [{ name: "Outlets", path: "/outlets" }],
     jsonld: outletLd(r),
@@ -585,7 +585,9 @@ export async function caseHandler({ env }, slug) {
   const path = `/cases/${slug}`;
   const meta = { published: r.published_at, reviewed: r.reviewed_on, sources: new Set([...full.documents.map((d) => d.id), ...full.claims.map((c) => c.source_id)]).size, unknowns: r.unknowns };
   return {
-    path, title: r.caption, meta, footnotes: fn,
+    // Crank audit 2026-12-16: two cases share the caption "Cable News
+    // Network, Inc. v. Trump"; the filing year tells them apart in results.
+    path, title: (() => { const y = String(r.filed_on || r.decided_on || "").slice(0, 4); return y && !r.caption.includes(y) ? `${r.caption} (${y})` : r.caption; })(), meta, footnotes: fn,
     subtitle: [r.court, r.docket ? `No. ${r.docket}` : null, r.filed_on ? `filed ${proseDate(r.filed_on)}` : r.decided_on ? `decided ${proseDate(r.decided_on)}` : null].filter(Boolean).join(", "),
     metaDescription: truncate(`${r.caption}, ${r.court}${r.docket ? `, No. ${r.docket}` : ""}. Status: ${CASE_STATUS_LABELS[r.status] || r.status}. ${mdToPlain(r.holding || "")}`, 160),
     breadcrumbs: [{ name: "Cases", path: "/cases" }],
@@ -744,6 +746,10 @@ async function changeRows(env, rows) {
 
 export async function changesHandler({ env }) {
   const rows = await changeRows(env, await listChanges(env, { limit: 300 }));
+  // Crank audit 2026-12-16: a withdrawn record answers 410, so the ledger
+  // names its path as text instead of linking a dead page.
+  const gone = new Set(rows.filter((c) => c.kind === "record_withdrawn" && c.path).map((c) => c.path));
+  const pathCell = (c) => (!c.path ? "" : gone.has(c.path) ? `${c.path} (withdrawn)` : linkCell(c.path, c.path));
   return {
     path: "/changes",
     title: "Changes",
@@ -751,7 +757,7 @@ export async function changesHandler({ env }) {
     blocks: [
       { k: "p", text: "Every change to the record, newest first. Claims are never edited: a change adds a claim that supersedes the old one, and both stay addressable." },
       { k: "feeds", items: [{ label: "Changes (Atom)", href: "/changes.xml" }] },
-      { k: "table", headers: ["When", "Change", "Record", "Reason"], rows: rows.map((c) => [c.changed_at.slice(0, 10), `${c.kind.replace(/_/g, " ")}${c.is_correction ? " (correction)" : ""}`, c.path ? linkCell(c.path, c.path) : "", c.reason || ""]) },
+      { k: "table", headers: ["When", "Change", "Record", "Reason"], rows: rows.map((c) => [c.changed_at.slice(0, 10), `${c.kind.replace(/_/g, " ")}${c.is_correction ? " (correction)" : ""}`, pathCell(c), c.reason || ""]) },
     ],
     updatedAt: rows[0] ? rows[0].changed_at : null,
     data: { count: rows.length, changes: rows.map((c) => ({ ...c, url: c.path ? `${SITE_ORIGIN}${c.path}` : null })) },
