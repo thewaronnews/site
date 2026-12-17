@@ -14,10 +14,10 @@
 // doc.art (illustration name or null), doc.headExtra (HTML under the title),
 // and on a block: viewHtml (replaces that block's HTML) or hideHtml.
 
-import { escapeHtml, a, aHtml, extLink, extLinkMd, mdToHtml, mdToMd, truncate, proseDate } from "./util.js";
+import { escapeHtml, a, aHtml, extLink, extLinkMd, mdToHtml, mdToMd, truncate, metaTruncate, proseDate } from "./util.js";
 import {
   SITE_NAME, SITE_SUBTITLE, SITE_ORIGIN, SECTIONS, FOOTER_LINKS, META_DESCRIPTION_HOME, PUBLISHER_NAME,
-  DATA_LICENSE, LICENSE_URL, INCIDENT_STATUS_LABELS, COPYRIGHT_YEAR, MASTHEAD_DESCRIPTOR,
+  DATA_LICENSE, LICENSE_URL, INCIDENT_STATUS_LABELS, COPYRIGHT_YEAR, MASTHEAD_DESCRIPTOR, FROZEN_UNTIL_2027_01_11,
 } from "./site.js";
 import { SITE_CSS_VERSION } from "./css.js";
 import { breadcrumbLd } from "./jsonld.js";
@@ -376,8 +376,15 @@ export function buildAlternates(basePath, query = "") {
 export function renderHtml(doc, alt, analytics = false, ga4 = "") {
   const isHome = doc.path === "/";
   const title = doc.title || SITE_NAME;
-  const titleText = isHome ? `${SITE_NAME}: ${SITE_SUBTITLE.replace(/\.$/, "")}` : `${title} | ${SITE_NAME}`;
-  const metaDescription = isHome ? META_DESCRIPTION_HOME : truncate(doc.metaDescription || doc.subtitle || SITE_SUBTITLE, 160);
+  // Crank audit 2026-12-16: the " | The War On News" suffix is dropped when it
+  // would push the title past ~60 characters (234 titles were cut off in
+  // results), and descriptions end on a full sentence. E2 test pages keep
+  // the published rendering until the verdict.
+  const frozen = FROZEN_UNTIL_2027_01_11.has(doc.path);
+  const suffixed = `${title} | ${SITE_NAME}`;
+  const titleText = isHome ? `${SITE_NAME}: ${SITE_SUBTITLE.replace(/\.$/, "")}` : (frozen || suffixed.length <= 60 ? suffixed : title);
+  const rawDesc = doc.metaDescription || doc.subtitle || SITE_SUBTITLE;
+  const metaDescription = isHome ? META_DESCRIPTION_HOME : frozen ? truncate(rawDesc, 160) : metaTruncate(rawDesc, 158);
   const canonical = `${SITE_ORIGIN}${doc.path === "/" ? "/" : doc.path}${doc.query || ""}`;
   const lds = [];
   if (doc.jsonld) lds.push(...(Array.isArray(doc.jsonld) ? doc.jsonld : [doc.jsonld]));

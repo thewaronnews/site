@@ -65,7 +65,22 @@ export const FOOTER_LINKS = [
   { label: "Data", path: "/data" },
   { label: "MCP", path: "/mcp" },
   { label: "Feeds", path: "/feeds" },
+  // Crank audit 2026-12-16: these indexes had one inlink each.
+  { label: "Glossary", path: "/glossary" },
+  { label: "Continents", path: "/continents" },
+  { label: "Heads of government", path: "/leaders" },
+  { label: "Editorial policy", path: "/editorial-policy" },
+  { label: "Changes", path: "/changes" },
 ];
+
+// Crank E2 test pages (verdict 2027-01-10): their title and description
+// render exactly as published until then. Remove after the verdict.
+export const FROZEN_UNTIL_2027_01_11 = new Set([
+  "/explainers/what-is-a-white-house-press-pool",
+  "/explainers/espionage-act-and-journalists",
+  "/explainers/how-the-press-freedom-index-works",
+  "/explainers/journalist-shield-laws-explained",
+]);
 
 export const CONTINENTS = {
   africa: "Africa",
