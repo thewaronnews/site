@@ -289,6 +289,20 @@ export function mdToPlain(md) {
     .trim();
 }
 
+// Meta descriptions: cut at the last full sentence that fits, else the last
+// whole word, never mid-word (Crank audit 2026-12-16; was a hard cut + "…").
+export function metaTruncate(text, max = 158) {
+  const clean = String(text || "").replace(/\s+/g, " ").trim();
+  if (clean.length <= max) return clean;
+  const win = clean.slice(0, max);
+  const re = /[.!?](?=\s)/g;
+  let cut = -1, m;
+  while ((m = re.exec(win)) !== null) cut = m.index + 1;
+  if (cut >= 70) return clean.slice(0, cut);
+  const sp = win.slice(0, max - 1).lastIndexOf(" ");
+  return `${clean.slice(0, sp > 0 ? sp : max - 1).replace(/[,;:\s]+$/, "")}\u2026`;
+}
+
 export function truncate(text, max = 160) {
   const clean = String(text || "").replace(/\s+/g, " ").trim();
   if (clean.length <= max) return clean;

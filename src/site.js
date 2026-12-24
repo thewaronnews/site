@@ -67,6 +67,17 @@ export const FOOTER_LINKS = [
   { label: "Feeds", path: "/feeds" },
 ];
 
+// Crank E2 test pages (verdict 2027-01-10): their title and description
+// render exactly as published until then. Remove after the verdict.
+export const FROZEN_UNTIL_2027_01_11 = new Set([
+  "/explainers/what-is-a-white-house-press-pool",
+  "/explainers/espionage-act-and-journalists",
+  "/explainers/how-the-press-freedom-index-works",
+  "/explainers/journalist-shield-laws-explained",
+  // The explainers index lists the four test pages.
+  "/explainers",
+]);
+
 export const CONTINENTS = {
   africa: "Africa",
   asia: "Asia",
