@@ -102,6 +102,8 @@ async function respondDoc(doc, format, env, request, analytics = false) {
     "Vary": "Accept",
   };
   if (doc.noindex) headers["X-Robots-Tag"] = "noindex";
+  // Crank audit 2026-12-16: HSTS (https is already forced at the zone).
+  headers["Strict-Transport-Security"] = "max-age=31536000";
   if (doc.updatedAt) {
     const d = new Date(doc.updatedAt);
     if (!Number.isNaN(d.getTime())) headers["Last-Modified"] = d.toUTCString();

@@ -65,6 +65,12 @@ export const FOOTER_LINKS = [
   { label: "Data", path: "/data" },
   { label: "MCP", path: "/mcp" },
   { label: "Feeds", path: "/feeds" },
+  // Crank audit 2026-12-16: these indexes had one inlink each.
+  { label: "Glossary", path: "/glossary" },
+  { label: "Continents", path: "/continents" },
+  { label: "Heads of government", path: "/leaders" },
+  { label: "Editorial policy", path: "/editorial-policy" },
+  { label: "Changes", path: "/changes" },
 ];
 
 // Crank E2 test pages (verdict 2027-01-10): their title and description
